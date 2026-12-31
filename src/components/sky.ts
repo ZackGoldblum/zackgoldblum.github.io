@@ -18,8 +18,9 @@ const FAINT_ALL = 16000 // faint stars over the whole sky
 const FLIGHT = 9000
 const FOCAL = 0.58 // focal length as a fraction of the longer screen edge
 const MIN_FOCAL = 660 // css px; keeps phones from cramming in a desktop's worth of sky
-// Where the camera starts, in galactic degrees: beside the galactic centre
-const VIEW = { lon: 14, lat: -3, roll: -32 }
+// Where the camera starts, in galactic degrees. The bright orange core is at
+// lon 0; this looks far enough along the band to keep it off-screen.
+const VIEW = { lon: 54, lat: -4, roll: -62 }
 const DRIFT = 360 / (100 * 60e3) // degrees per ms: one lap of the galaxy in 100 min
 const MAX_PIXELS = 3840 * 2160
 
@@ -73,7 +74,7 @@ void main() {
   float centre = exp(-lon * lon / 3200.0);
 
   // Star clouds and dust columns are both lognormal: smooth, with no plateaus
-  float disc = exp(-abs(y) / mix(3.6, 6.0, centre)) * mix(0.3, 1.0, centre);
+  float disc = exp(-abs(y) / mix(3.6, 6.0, centre)) * mix(0.55, 1.0, centre);
   float bulge = exp(-(lon * lon / 170.0 + y * y / 45.0));
   float clouds = exp(3.2 * (fbm(p * 11.0 + warp * 1.5) - 0.53));
   float light = (disc + bulge * 0.8) * clouds;
@@ -86,7 +87,7 @@ void main() {
   float dust = plane * (exp(8.0 * (f - 0.56)) + 0.9 * fil) + 0.25 * fil * exp(-abs(y) / 9.0);
   vec3 through = exp(-dust * vec3(1.25, 1.55, 1.95));
 
-  vec3 tint = mix(vec3(0.46, 0.66, 1.0), vec3(1.0, 0.74, 0.48), clamp(centre * 0.6 + bulge * 0.6, 0.0, 1.0));
+  vec3 tint = mix(vec3(0.46, 0.66, 1.0), vec3(1.0, 0.74, 0.48), clamp(centre * 0.25 + bulge * 0.95, 0.0, 1.0));
   float edge = smoothstep(40.0, 24.0, abs(lat));
   // Roll off by brightness alone, so the core keeps its colour
   color = vec4(sqrt((1.0 - exp(-light * 0.6)) * tint * through * edge), 1.0);
