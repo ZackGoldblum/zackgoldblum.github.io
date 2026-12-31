@@ -3,6 +3,69 @@
     "era": "2026-2027",
     "books": [
       {
+        "title": "Knights of Sidonia 7",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_7.webp",
+        "rating": 4.5,
+        "pages": 364,
+        "w": 1052,
+        "h": 1375
+      },
+      {
+        "title": "Knights of Sidonia 6",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_6.webp",
+        "rating": 4,
+        "pages": 385,
+        "w": 1052,
+        "h": 1375
+      },
+      {
+        "title": "Knights of Sidonia 5",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_5.webp",
+        "rating": 3.5,
+        "pages": 375,
+        "w": 1052,
+        "h": 1375
+      },
+      {
+        "title": "Knights of Sidonia 4",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_4.webp",
+        "rating": 3.5,
+        "pages": 348,
+        "w": 1052,
+        "h": 1375
+      },
+      {
+        "title": "Knights of Sidonia 3",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_3.webp",
+        "rating": 4.5,
+        "pages": 425,
+        "w": 1051,
+        "h": 1375
+      },
+      {
+        "title": "Knights of Sidonia 2",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_2.webp",
+        "rating": 4,
+        "pages": 405,
+        "w": 1052,
+        "h": 1375
+      },
+      {
+        "title": "Knights of Sidonia 1",
+        "author": "Tsutomu Nihei",
+        "cover": "/books/knights_of_sidonia_1.webp",
+        "rating": 3.5,
+        "pages": 400,
+        "w": 1060,
+        "h": 1375
+      },
+      {
         "title": "The Lady of the Lake",
         "author": "Andrzej Sapkowski",
         "cover": "/books/the_lady_of_the_lake.webp",
