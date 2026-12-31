@@ -11,7 +11,8 @@
  */
 
 // ---- Look -------------------------------------------------------------------
-const GALAXY_GLOW = 0.066 // diffuse Milky Way light; 0 leaves only its stars
+const GALAXY_GLOW = 0.011 // diffuse Milky Way light; 0 leaves only its stars
+const GALAXY_STARS = 0.3 // brightness of the faint stars along the band
 const FAINT_BAND = 150000 // faint stars along the Milky Way
 const FAINT_ALL = 16000 // faint stars over the whole sky
 const FLIGHT = 9000
@@ -142,7 +143,7 @@ void main() {
   if (aStar.z > 0.0) {
     vec2 uv = vec2(atan(aDir.y, aDir.x) / 6.2831853, asin(aDir.z) / 1.3962634 + 0.5);
     vec3 g = textureLod(uGalaxy, uv, 0.0).rgb;
-    flux *= mix(1.0, dot(g, g) * 1.5, aStar.z);
+    flux *= mix(1.0, dot(g, g) * ${1.5 * GALAXY_STARS}, aStar.z);
   }
   if (flux < 0.0012) { hide(); return; }
   flux *= 1.0 + 0.07 * sin(uTime * (0.7 + fract(aDir.x * 91.0)) + aDir.y * 400.0);
@@ -393,7 +394,7 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
   const render: Sky['render'] = (time, travel, speed, warp) => {
     const view = viewMatrix(time)
     // Sized to the screen, not the window: resizing crops the sky, never zooms it
-    const focal = Math.max(screen.width * FOCAL, screen.height * FOCAL, MIN_FOCAL) * px * (1 - 0.1 * warp)
+    const focal = Math.max(screen.width * FOCAL, screen.height * FOCAL, MIN_FOCAL) * px
     const use = ({ p, at }: ReturnType<typeof program>) => {
       gl.useProgram(p)
       gl.uniform2f(at.uHalf, canvas.width / 2, canvas.height / 2)
