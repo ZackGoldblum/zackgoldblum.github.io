@@ -12,7 +12,7 @@
 
 // ---- Look -------------------------------------------------------------------
 const GALAXY_GLOW = 0.011 // diffuse Milky Way light; 0 leaves only its stars
-const GALAXY_STARS = 0.3 // brightness of the faint stars along the band
+const GALAXY_STARS = 0.6 // brightness of the faint stars along the band
 const FAINT_BAND = 150000 // faint stars along the Milky Way
 const FAINT_ALL = 16000 // faint stars over the whole sky
 const FLIGHT = 9000
@@ -20,7 +20,7 @@ const FOCAL = 0.58 // focal length as a fraction of the longer screen edge
 const MIN_FOCAL = 660 // css px; keeps phones from cramming in a desktop's worth of sky
 // Where the camera starts, in galactic degrees. The bright orange core is at
 // lon 0; this looks far enough along the band to keep it off-screen.
-const VIEW = { lon: 54, lat: -4, roll: -62 }
+const VIEW = { lon: 54, lat: 4, roll: -42 }
 const DRIFT = 360 / (100 * 60e3) // degrees per ms: one lap of the galaxy in 100 min
 const MAX_PIXELS = 3840 * 2160
 
