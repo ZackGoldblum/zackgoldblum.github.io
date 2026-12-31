@@ -20,7 +20,11 @@ const FOCAL = 0.58 // focal length as a fraction of the longer screen edge
 const MIN_FOCAL = 660 // css px; keeps phones from cramming in a desktop's worth of sky
 // Where the camera starts, in galactic degrees. The bright orange core is at
 // lon 0; this looks far enough along the band to keep it off-screen.
-const VIEW = { lon: 54, lat: 4, roll: -42 }
+const VIEW_DESKTOP = { lon: 54, lat: 4, roll: -42 }
+// A phone sees too narrow a slice for the band to read, so it gets Orion, upright
+// in the open space beside the portrait
+const VIEW_PHONE = { lon: 226.5, lat: -22.5, roll: -62 }
+const VIEW = Math.min(screen.width, screen.height) < 600 ? VIEW_PHONE : VIEW_DESKTOP
 const DRIFT = 360 / (100 * 60e3) // degrees per ms: one lap of the galaxy in 100 min
 const MAX_PIXELS = 3840 * 2160
 
