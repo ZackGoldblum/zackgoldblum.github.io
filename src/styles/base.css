@@ -23,6 +23,7 @@ body {
   z-index: 1;
   width: 100%;
   height: 100%;
+  height: 100lvh; /* stays put while a phone's address bar slides */
   pointer-events: none;
   animation: fade-in 1.4s var(--ease-out) both;
 }

@@ -120,8 +120,10 @@ void place(vec2 head, vec2 tail, float flux, vec3 tint) {
   vec2 d = tail - head;
   vLen = length(d);
   vec2 along = vLen > 0.001 ? d / vLen : vec2(1.0, 0.0);
-  vCore = max(0.85 * uPx, 1.45); // any narrower and stars shimmer as they cross pixels
-  flux *= pow(0.85 * uPx / vCore, 2.0); // same total light when widened
+  // Any narrower and stars shimmer as they cross pixels; any wider and a phone's
+  // 3x screen draws them soft
+  vCore = clamp(0.85 * uPx, 1.45, 1.7);
+  flux *= pow(0.85 * uPx / vCore, 2.0); // same total light at any width
   float r = vCore * sqrt(pow(max(flux / 0.0006, 1.0), 0.42) - 1.0);
   r = max(r, vCore * 6.3 * sqrt(max(sqrt(flux * 5.0) - 1.0, 0.0))) + 1.0;
   vPos = vec2(mix(-r, vLen + r, corner.x), mix(-r, r, corner.y));
@@ -285,7 +287,8 @@ function flightStars() {
 }
 
 export interface Sky {
-  resize(): void
+  /** False if the size hasn't changed, so the canvas still holds its picture */
+  resize(): boolean
   /** @param travel laps flown  @param speed laps per ms  @param warp 0 cruise .. 1 full throttle */
   render(time: number, travel: number, speed: number, warp: number): void
   addCatalog(data: ArrayBuffer): void
@@ -322,7 +325,8 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
   const layer = (data: Float32Array, sizes: number[]) => {
     const vao = gl.createVertexArray()
     gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
     const stride = sizes.reduce((a, b) => a + b)
     let offset = 0
@@ -332,7 +336,7 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
       gl.vertexAttribDivisor(i, 1)
       offset += size
     })
-    return { vao, count: data.length / stride }
+    return { vao, buffer, count: data.length / stride }
   }
 
   const texture = (filter: number, wrap: number) => {
@@ -348,7 +352,9 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
   const skyProg = program(SKY_VERT, STAR_FRAG)
   const flightProg = program(FLIGHT_VERT, STAR_FRAG)
   const compositeProg = program(FULLSCREEN, COMPOSITE)
-  const skyLayers = [layer(faintStars(), [3, 3])]
+  const faint = faintStars()
+  const faintLayer = layer(faint, [3, 3])
+  const skyLayers = [faintLayer]
   const flightLayer = layer(flightStars(), [4, 1])
   const empty = gl.createVertexArray()
   const fbo = gl.createFramebuffer()
@@ -366,18 +372,41 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
 
   const light = texture(gl.NEAREST, gl.CLAMP_TO_EDGE)
   let px = 1
+  let sized = false
+  let culledAt = NaN // camera longitude the faint stars were last picked for
 
   const resize = () => {
-    const w = window.innerWidth
-    const h = window.innerHeight
-    px = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (w * h)))
-    canvas.width = Math.round(w * px)
-    canvas.height = Math.round(h * px)
+    // The canvas's own size, which holds still while a phone's address bar slides
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    px = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(MAX_PIXELS / (w * h)))
+    const [cw, ch] = [Math.round(w * px), Math.round(h * px)]
+    if (sized && cw === canvas.width && ch === canvas.height) return false
+    canvas.width = cw
+    canvas.height = ch
+    sized = true
+    culledAt = NaN
     gl.bindTexture(gl.TEXTURE_2D, light)
     gl.texImage2D(
       gl.TEXTURE_2D, 0, hdr ? gl.RGBA16F : gl.RGBA8, canvas.width, canvas.height, 0,
       gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null,
     )
+    return true
+  }
+
+  /** Keep only the faint stars near the view; most of the sky is off-screen. */
+  const cull = ([x, y, z]: number[], focal: number) => {
+    const reach = Math.atan(Math.hypot(canvas.width, canvas.height) / 2 / focal) + 4 * RAD
+    const min = Math.cos(reach)
+    const near = new Float32Array(faint.length)
+    let n = 0
+    for (let i = 0; i < faint.length; i += 6) {
+      if (faint[i] * x + faint[i + 1] * y + faint[i + 2] * z < min) continue
+      for (let k = 0; k < 6; k++) near[n++] = faint[i + k]
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, faintLayer.buffer)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, near, 0, n)
+    faintLayer.count = n / 6
   }
 
   /** Columns: the camera's right, up and forward axes in galactic space. */
@@ -399,6 +428,11 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
     const view = viewMatrix(time)
     // Sized to the screen, not the window: resizing crops the sky, never zooms it
     const focal = Math.max(screen.width * FOCAL, screen.height * FOCAL, MIN_FOCAL) * px
+    const lon = time * DRIFT
+    if (!(Math.abs(lon - culledAt) < 2)) {
+      cull(view.slice(6), focal)
+      culledAt = lon
+    }
     const use = ({ p, at }: ReturnType<typeof program>) => {
       gl.useProgram(p)
       gl.uniform2f(at.uHalf, canvas.width / 2, canvas.height / 2)

@@ -95,8 +95,7 @@ export default function Starfield() {
     }
 
     const onResize = () => {
-      sky?.resize()
-      draw() // resizing clears the canvas; repaint before the next frame
+      if (sky?.resize()) draw() // resizing clears the canvas; repaint before the next frame
     }
 
     const onScroll = () => {
