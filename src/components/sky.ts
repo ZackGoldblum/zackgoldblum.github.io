@@ -294,12 +294,12 @@ export interface Sky {
   addCatalog(data: ArrayBuffer): void
 }
 
-export function createSky(canvas: HTMLCanvasElement): Sky | null {
+export async function createSky(canvas: HTMLCanvasElement): Promise<Sky | null> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false })
   if (!gl) return null
   const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float')
 
-  const program = (vert: string, frag: string) => {
+  const compile = (vert: string, frag: string) => {
     const p = gl.createProgram()!
     for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
       const s = gl.createShader(type)!
@@ -308,6 +308,10 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
       gl.attachShader(p, s)
     }
     gl.linkProgram(p)
+    return p
+  }
+
+  const program = (p: WebGLProgram) => {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
       const logs = gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s))
       throw new Error(`Starfield shader: ${gl.getProgramInfoLog(p)} ${logs.join(' ')}`)
@@ -349,9 +353,20 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
     return t
   }
 
-  const skyProg = program(SKY_VERT, STAR_FRAG)
-  const flightProg = program(FLIGHT_VERT, STAR_FRAG)
-  const compositeProg = program(FULLSCREEN, COMPOSITE)
+  // Asking about a program blocks the page until it has compiled, so let the
+  // browser finish them in the background first. Nothing else here may await:
+  // the rest relies on GL bindings staying put.
+  const programs = [
+    compile(SKY_VERT, STAR_FRAG),
+    compile(FLIGHT_VERT, STAR_FRAG),
+    compile(FULLSCREEN, COMPOSITE),
+    compile(FULLSCREEN, GALAXY),
+  ]
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
+  while (parallel && programs.some((p) => gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR) === false)) {
+    await new Promise((r) => setTimeout(r, 16))
+  }
+  const [skyProg, flightProg, compositeProg, galaxyProg] = programs.map(program)
   const faint = faintStars()
   const faintLayer = layer(faint, [3, 3])
   const skyLayers = [faintLayer]
@@ -366,7 +381,7 @@ export function createSky(canvas: HTMLCanvasElement): Sky | null {
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, galaxy, 0)
   gl.viewport(0, 0, 3072, 684)
-  gl.useProgram(program(FULLSCREEN, GALAXY).p)
+  gl.useProgram(galaxyProg.p)
   gl.bindVertexArray(empty)
   gl.drawArrays(gl.TRIANGLES, 0, 3)
 

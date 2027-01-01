@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import SocialLinks from '../components/SocialLinks'
 
 export default function Home() {
+  const [portraitLoaded, setPortraitLoaded] = useState(false)
+
   return (
     <div className="home">
       <section className="hero">
@@ -20,7 +23,15 @@ export default function Home() {
           </div>
         </div>
         <div className="hero__portrait rise rise--2">
-          <img src="/about/zack_profile_pic.webp" alt="Zack Goldblum" width="280" height="280" />
+          <img
+            className={portraitLoaded ? 'is-loaded' : undefined}
+            src="/about/zack_profile_pic.webp"
+            alt="Zack Goldblum"
+            width="280"
+            height="280"
+            onLoad={() => setPortraitLoaded(true)}
+            onError={() => setPortraitLoaded(true)}
+          />
         </div>
       </section>
     </div>

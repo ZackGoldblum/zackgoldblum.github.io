@@ -57,7 +57,11 @@
   object-fit: cover;
   border-radius: var(--radius-xl);
   border: 1px solid var(--line);
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
 }
+
+.hero__portrait img.is-loaded { opacity: 1; }
 
 @media (max-width: 879px) {
   .hero__portrait { order: -1; }

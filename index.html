@@ -11,6 +11,11 @@
     <meta property="og:description" content="Engineer and scientist working at the intersection of neurotechnology and artificial intelligence." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.zackgoldblum.com" />
+    <!-- Fetched alongside the script, so text doesn't change font and the sky isn't kept waiting -->
+    <link rel="preload" href="/node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/bright-stars.bin" as="fetch" crossorigin fetchpriority="low" />
     <style>
       /* First paint: avoid white flash before CSS loads */
       html { background: #040408; }

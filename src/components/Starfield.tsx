@@ -39,6 +39,7 @@ export default function Starfield() {
     let raf = 0
     let last = 0
     let disposed = false
+    let build = 0 // which init() is current; a lost context abandons the one in flight
 
     // Engine state
     let time = 0
@@ -78,20 +79,23 @@ export default function Starfield() {
       raf = requestAnimationFrame(frame)
     }
 
-    const init = () => {
-      sky = createSky(canvas)
+    const init = async () => {
+      const attempt = ++build
       catalog ??= fetch(catalogUrl).then((r) => r.arrayBuffer())
-      const target = sky
-      catalog
-        .then((data) => {
-          if (disposed || target !== sky) return
-          sky?.addCatalog(data)
-          if (reduced) draw()
-        })
-        .catch(() => {
+      const [next, data] = await Promise.all([
+        createSky(canvas),
+        catalog.catch(() => {
           catalog = undefined // offline: the rest of the sky still draws
-        })
+        }),
+      ])
+      if (!next || disposed || attempt !== build) return
+      if (data) next.addCatalog(data)
+      next.resize() // the window may have changed while the stars loaded
+      sky = next
+      draw()
       start()
+      // Fade in only once the whole sky is drawn, so nothing pops in later
+      requestAnimationFrame(() => canvas.classList.add('starfield--ready'))
     }
 
     const onResize = () => {
@@ -119,6 +123,7 @@ export default function Starfield() {
     const onLost = (e: Event) => {
       e.preventDefault() // ask the browser to restore it
       stop()
+      build++
       sky = null
     }
 
